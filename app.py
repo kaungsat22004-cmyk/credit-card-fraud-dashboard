@@ -1,7 +1,7 @@
 import streamlit as st
 import pandas as pd
 import plotly.express as px
-import plotly.figure_factory as ff
+import plotly.graph_objects as go
 from sklearn.model_selection import train_test_split
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import confusion_matrix, recall_score, precision_score, roc_auc_score
@@ -23,7 +23,6 @@ def load_scored_data():
     except FileNotFoundError:
         pass
 
-    # Fallback: train & score from credit_card_fraud_10k.csv in repo
     raw = pd.read_csv("credit_card_fraud_10k.csv")
     raw.columns = [c.strip() for c in raw.columns]
     enc = pd.get_dummies(
@@ -81,13 +80,24 @@ st.caption(f"ROC-AUC: {roc_auc:.4f} | Threshold: {threshold:.2f} | Mode: {source
 left, right = st.columns(2)
 with left:
     cm = confusion_matrix(filtered["is_fraud"], filtered["predicted"], labels=[0, 1])
-    fig_cm = ff.create_annotated_heatmap(
-        z=cm,
-        x=["Pred: Normal", "Pred: Fraud"],
-        y=["Actual: Normal", "Actual: Fraud"],
-        colorscale="Blues",
+    fig_cm = go.Figure(
+        data=go.Heatmap(
+            z=cm,
+            x=["Pred: Normal", "Pred: Fraud"],
+            y=["Actual: Normal", "Actual: Fraud"],
+            colorscale="Blues",
+            text=cm,
+            texttemplate="%{text}",
+            textfont={"size": 16},
+            showscale=True,
+        )
     )
-    fig_cm.update_layout(title=f"Confusion Matrix (Threshold = {threshold:.2f})")
+    fig_cm.update_layout(
+        title=f"Confusion Matrix (Threshold = {threshold:.2f})",
+        xaxis_title="Predicted",
+        yaxis_title="Actual",
+        yaxis=dict(autorange="reversed"),
+    )
     st.plotly_chart(fig_cm, use_container_width=True)
 
 with right:
